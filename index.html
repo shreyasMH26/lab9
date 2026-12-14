@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lab 9: Analysing Commit Details (git show) | Shreyas MH</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07111a;
+      --card-bg: #0d1b28;
+      --card-border: #193247;
+      --accent: #06b6d4;
+      --accent-soft: #22d3ee;
+      --accent-glow: rgba(6, 182, 212, 0.22);
+      --text: #f3f4f6;
+      --text-muted: #94a3b8;
+      --code-bg: #03080e;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      line-height: 1.6;
+      padding: 2rem 1rem;
+      min-height: 100vh;
+    }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header {
+      text-align: center;
+      margin-bottom: 3rem;
+      padding-bottom: 2rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+    .badge {
+      display: inline-block;
+      padding: 0.35rem 0.9rem;
+      background: rgba(6, 182, 212, 0.15);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      color: var(--accent-soft);
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 1rem;
+    }
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.8rem);
+      font-weight: 800;
+      margin-bottom: 0.75rem;
+      background: linear-gradient(135deg, #ffffff 40%, #67e8f9 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      max-width: 680px;
+      margin: 0 auto;
+    }
+    .student-tag {
+      margin-top: 1.25rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.95rem;
+      color: #cbd5e1;
+      background: #122536;
+      padding: 0.4rem 1.2rem;
+      border-radius: 8px;
+      border: 1px solid #1e3b54;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 1.75rem;
+      margin-bottom: 2rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .card:hover {
+      border-color: rgba(6, 182, 212, 0.45);
+      box-shadow: 0 10px 30px var(--accent-glow);
+    }
+    .card h2 { font-size: 1.3rem; margin-bottom: 1rem; color: #fff; }
+    .terminal-box {
+      background: var(--code-bg);
+      border: 1px solid #152b3d;
+      border-radius: 12px;
+      padding: 1.25rem;
+      font-family: 'Fira Code', monospace;
+      font-size: 0.86rem;
+      overflow-x: auto;
+      margin: 1rem 0;
+      line-height: 1.55;
+    }
+    .term-prompt { color: #34d399; }
+    .term-cmd { color: #f3f4f6; font-weight: 600; }
+    .term-cyan { color: #22d3ee; }
+    .term-add { color: #4ade80; }
+    .term-meta { color: #fbbf24; }
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 1rem;
+      font-size: 0.9rem;
+    }
+    .diff-table th, .diff-table td {
+      padding: 0.75rem 1rem;
+      border: 1px solid var(--card-border);
+      text-align: left;
+    }
+    .diff-table th { background: #122536; color: #67e8f9; }
+    .viva-box {
+      background: linear-gradient(180deg, rgba(18, 37, 54, 0.7) 0%, rgba(10, 22, 34, 0.9) 100%);
+      border: 1px solid #1e3b54;
+      border-radius: 14px;
+      padding: 1.5rem;
+      margin-top: 1rem;
+    }
+    .viva-q { font-weight: 700; color: #67e8f9; margin-bottom: 0.5rem; }
+    .viva-a { color: #cbd5e1; font-size: 0.92rem; }
+    footer {
+      text-align: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid var(--card-border);
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    footer a { color: var(--accent-soft); text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
+    code { font-family: 'Fira Code', monospace; color: #67e8f9; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="badge">Experiment 9 • GitHub Pages</div>
+      <h1>Analysing Git History &amp; Commit Details</h1>
+      <p class="subtitle">Pinpointing a commit by its SHA-1 identifier and inspecting author metadata, timestamps, commit message, and line-level diffs via <code>git show</code>.</p>
+      <div class="student-tag">
+        <span>Student: <strong>Shreyas MH</strong></span>
+        <span>•</span>
+        <span>Repository: <a href="https://github.com/shreyasMH26/lab9" target="_blank" style="color: #22d3ee;">shreyasMH26/lab9</a></span>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>🔍 Step 1: Locate Commit ID &amp; Inspect Full Diff (<code>git show</code>)</h2>
+      <div class="terminal-box">
+        <span class="term-prompt">shreyas@macbook lab9 %</span> <span class="term-cmd">git log --oneline</span><br>
+        <span class="term-cyan">ba2c5ef</span> (HEAD -&gt; main) Added history_file.txt for analysis<br><br>
+        <span class="term-prompt">shreyas@macbook lab9 %</span> <span class="term-cmd">git show ba2c5ef</span><br>
+        <span class="term-meta">commit ba2c5efb0a3659629552f39f527eda43edd4cf12 (HEAD -&gt; main)</span><br>
+        Author: Shreyas MH &lt;235449796+shreyasMH26@users.noreply.github.com&gt;<br>
+        Date:   Mon Dec 14 09:24:38 2026 +0530<br><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Added history_file.txt for analysis<br><br>
+        diff --git a/history_file.txt b/history_file.txt<br>
+        new file mode 100644<br>
+        index 0000000..ced9778<br>
+        --- /dev/null<br>
+        +++ b/history_file.txt<br>
+        @@ -0,0 +1 @@<br>
+        <span class="term-add">+Content to analyze</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📋 Step 2: Inspect Metadata Only &amp; File Summary</h2>
+      <div class="terminal-box">
+        <span class="term-prompt">shreyas@macbook lab9 %</span> <span class="term-cmd">git log -1 ba2c5ef</span><br>
+        <span class="term-meta">commit ba2c5efb0a3659629552f39f527eda43edd4cf12 (HEAD -&gt; main)</span><br>
+        Author: Shreyas MH &lt;235449796+shreyasMH26@users.noreply.github.com&gt;<br>
+        Date:   Mon Dec 14 09:24:38 2026 +0530<br><br>
+        &nbsp;&nbsp;&nbsp;&nbsp;Added history_file.txt for analysis<br><br>
+        <span class="term-prompt">shreyas@macbook lab9 %</span> <span class="term-cmd">git log --stat -1 ba2c5ef</span><br>
+        &nbsp;history_file.txt | 1 +<br>
+        &nbsp;1 file changed, 1 insertion(+)
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>📊 Comparison of Inspection Commands</h2>
+      <table class="diff-table">
+        <thead>
+          <tr>
+            <th>Command</th>
+            <th>Output Scope</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>git show &lt;commit-id&gt;</code></td>
+            <td>Displays author, date, full commit message, AND exact line-by-line code diff.</td>
+          </tr>
+          <tr>
+            <td><code>git log -1 &lt;commit-id&gt;</code></td>
+            <td>Displays only metadata (author, date, message) for that specific commit.</td>
+          </tr>
+          <tr>
+            <td><code>git log --stat &lt;commit-id&gt;</code></td>
+            <td>Displays metadata plus summary of modified files and line insertion/deletion counts.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>💡 Viva Concepts &amp; Answers</h2>
+      <div class="viva-box">
+        <div class="viva-q">❓ Why does passing a 7-character short hash like <code>ba2c5ef</code> work instead of the full 40-character SHA-1?</div>
+        <div class="viva-a">Git automatically resolves any unambiguous prefix (typically 4 to 7 characters) of a commit's 40-character SHA-1 hash inside the local object database.</div>
+      </div>
+    </div>
+
+    <footer>
+      <p>Laboratory Work Hosted on GitHub Pages • <a href="https://github.com/shreyasMH26/lab9" target="_blank">View GitHub Repository</a> • BCS308C</p>
+    </footer>
+  </div>
+</body>
+</html>
